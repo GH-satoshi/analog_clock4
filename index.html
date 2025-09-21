@@ -1,0 +1,201 @@
+<!DOCTYPE html>
+<html lang="jp">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>NHK Analog Clock Cyber Version</title>
+  <style>
+    body {
+      margin: 0;
+      height: 100vh;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      color: #00ff00;
+      font-family: monospace;
+      /* 背景に縦線 */
+      background: 
+      repeating-linear-gradient(
+        to right,
+        #000 0px,
+        #000 9px,        /* 9pxぶん黒 */
+        #0f4d0f 9px,     /* 緑線スタート */
+        #0f4d0f 10px      /* 線の太さ1px */
+      );
+    }
+
+    .container {
+      position: relative;
+      width: min(110vw, 110vh);
+      height: min(80vw, 80vh);
+      background: #000; /* 内部は黒で塗りつぶす */
+      border: 1px solid #00ff00;
+      border-radius: 50%;
+      box-shadow: 0px 0px 10px #8cd28c;
+      display: flex;              /* 子要素を中央に */
+      justify-content: center;    /* 水平方向中央 */
+      align-items: center;        /* 垂直方向中央 */
+    }
+
+    .aClock {
+      position: relative;
+      width: min(70vw, 70vh);
+      height: min(70vw, 70vh);
+      border: 3px solid #00ff00;
+      border-radius: 50%;
+      box-shadow: 0px 0px 120px #8cd28c;
+    }
+    .aClock::after {
+      width: 5%;   /* 時計サイズに比例 */
+      height: 5%;
+      background: #00ff00;
+      content: "";
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%); /* 中央揃えはこれがベスト */
+      border-radius: 50%;
+    }
+
+    /* 針の共通スタイル */
+    .line {
+        position: absolute;
+        top: 50%;
+        left: 50%;
+        transform-origin: bottom center;
+        background: #00ff00;
+        box-shadow: 0px 0px 10px #8cd28c;
+    }
+    /* 時針 */
+    .hour {
+        width: 5%;
+        height: 35%;
+        clip-path: polygon(50% 0%, 100% 70%, 55% 80%, 55% 100%, 40% 100%, 40% 80%, 0 70%);
+    }
+    /* 分針 */
+    .min {
+        width: 3%;
+        height: 45%;
+        clip-path: polygon(50% 0%, 100% 70%, 55% 85%, 55% 100%, 40% 100%, 40% 85%, 0 70%);
+    }
+    /* 秒針 */
+    .sec {
+        width: 1%;
+        height: 50%;
+    }
+    /* 秒針のテールを追加 */
+    .sec::before {
+        content: "";
+        position: absolute;
+        top: 100%;          /* 針の根元側に配置 */
+        left: 0;
+        width: 100%;
+        height: 25%;        /* はみ出す長さ（調整可） */
+        background: #00ff00;
+        box-shadow: 0px 0px 10px #8cd28c;
+    }
+
+    /* 目盛り */
+    .scale {
+      position: absolute;
+      width: 100%;
+      height: 100%;
+    }
+    .scale > div {
+      position: absolute;
+      top: 0;
+      left: 50%;
+      width: 0.2%;
+      height: 50%;
+      transform-origin: bottom center;
+    }
+    .scale > div::after {
+      content: "";
+      position: absolute;
+      left: 50%;
+      transform: translateX(-50%);
+    }
+    /* 5分ごとの目盛り（大きい丸ドット） */
+    .scale > .major::after {
+      top: 2%; 
+      width: min(2.5vw, 2.5vh);
+      height: min(2.5vw, 2.5vh);
+      background: #00ff00;
+      border-radius: 50%;
+      opacity: 0.7;
+      box-shadow: 0 0 0.5vw #8cd28c;
+    }
+    /* 1分ごとの目盛り（短い線） */
+    .scale > .minor::after {
+      top: 2%;               /* ちょっとだけ外側に寄せる */
+      width: 2px;
+      height: 6%;            /* 短い線に見える長さ */
+      background: #00ff00;
+      opacity: 0.3;
+      box-shadow: 0px 0px 5px #8cd28c;
+    }
+
+    /* 日付窓（中央下） */
+    .dateWindow {
+      position: absolute;
+      bottom: 12%;
+      left: 50%;
+      transform: translateX(-50%);
+      background: rgba(0, 0, 0, 0.5);
+      border: 0.01em solid #00ff00;
+      border-radius: 0.3em;
+      padding: 0.1em 0.4em;
+      font-size: min(8vw, 4vh);
+      text-align: center;
+      text-shadow: 0px 0px 10px #8cd28c;
+      box-shadow: 0px 0px 10px #8cd28c inset;
+    }
+  </style>
+</head>
+
+<body>
+  <div class="container">
+    <div class="aClock">
+      <div class="scale"></div>
+      <div class="hour line"></div>
+      <div class="min line"></div>
+      <div class="sec line"></div>
+      <div class="dateWindow" id="dateWindow"></div>
+    </div>
+  </div>
+
+  <script>
+// 目盛り生成
+window.onload = function () {
+  let scaleElem = document.querySelector(".scale");
+  for (let i = 0; i < 60; i++) {
+    let addElem = document.createElement("div");
+    addElem.className = (i % 5 === 0) ? "major" : "minor"; // 5分ごとと1分ごとで区別
+    addElem.style.transform = `rotate(${i * 6}deg)`;
+    scaleElem.appendChild(addElem);
+  }
+};
+
+    function updateClock() {
+      let now = new Date();
+      let deg_h = now.getHours() * 30 + now.getMinutes() * 0.5;
+      let deg_m = now.getMinutes() * 6;
+      let deg_s = now.getSeconds() * 6;
+
+      document.querySelector(".hour").style.transform = `translate(-50%, -100%) rotate(${deg_h}deg)`;
+      document.querySelector(".min").style.transform = `translate(-50%, -100%) rotate(${deg_m}deg)`;
+      document.querySelector(".sec").style.transform = `translate(-50%, -100%) rotate(${deg_s}deg)`;
+
+      // 日付表示
+      let weekdays = ["日", "月", "火", "水", "木", "金", "土"];
+      let m = now.getMonth() + 1;
+      let d = now.getDate();
+      let w = weekdays[now.getDay()];
+      document.getElementById("dateWindow").textContent = `${m}/${d}(${w})`;
+    }
+
+    setInterval(updateClock, 1000);
+    updateClock();
+  </script>
+</body>
+</html>
